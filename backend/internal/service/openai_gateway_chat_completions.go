@@ -849,9 +849,59 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 	clientOutputStarted := false
 	pendingSSE := make([]string, 0, 4)
 	refusalDetector := newOpenAIChatSilentRefusalDetector(requestBodyLen)
+	terminalEventType := ""
+	// Temporary diagnostics for large requests held by silent-refusal detection.
+	firstEventMs, firstSignalMs, firstConvertedMs := int64(-1), int64(-1), int64(-1)
+	firstWriteMs, firstFlushMs := int64(-1), int64(-1)
+	firstEventType, firstSignalType, firstConvertedType, firstWriteKind := "", "", "", ""
+	firstWriteFailed := false
+	pendingAtRelease := -1
+	var downstreamCanceledMs atomic.Int64
+	downstreamCanceledMs.Store(-1)
+	if refusalDetector.Enabled() {
+		stopCancelObserver := context.AfterFunc(c.Request.Context(), func() {
+			downstreamCanceledMs.Store(time.Since(startTime).Milliseconds())
+		})
+		defer func() {
+			stopCancelObserver()
+			accountID := int64(0)
+			if account != nil {
+				accountID = account.ID
+			}
+			logger.FromContext(c.Request.Context()).Info("openai chat_completions stream: first output diagnostics",
+				zap.String("upstream_request_id", requestID), zap.Int64("account_id", accountID),
+				zap.String("model", originalModel), zap.Int("request_body_bytes", requestBodyLen),
+				zap.Int64("first_event_ms", firstEventMs), zap.String("first_event_type", firstEventType),
+				zap.Int64("first_release_signal_ms", firstSignalMs), zap.String("first_release_signal_type", firstSignalType),
+				zap.Int64("first_converted_chunk_ms", firstConvertedMs), zap.String("first_converted_chunk_event_type", firstConvertedType),
+				zap.Int64("first_write_attempt_ms", firstWriteMs), zap.String("first_write_kind", firstWriteKind),
+				zap.Int("pending_chunks_at_first_write", pendingAtRelease),
+				zap.Bool("first_write_failed", firstWriteFailed), zap.Int64("first_flush_ms", firstFlushMs),
+				zap.Int64("downstream_cancel_observed_ms", downstreamCanceledMs.Load()),
+				zap.Bool("downstream_context_canceled", c.Request.Context().Err() != nil),
+				zap.Bool("client_output_stopped", clientDisconnected), zap.String("terminal_event_type", terminalEventType),
+				zap.Int64("duration_ms", time.Since(startTime).Milliseconds()))
+		}()
+	}
+	writeDiagnostic := func(data, kind string) error {
+		first := firstWriteMs < 0
+		if first {
+			firstWriteMs, firstWriteKind = time.Since(startTime).Milliseconds(), kind
+		}
+		_, err := fmt.Fprint(c.Writer, data)
+		if first {
+			firstWriteFailed = err != nil
+		}
+		return err
+	}
+	flushDiagnostic := func() {
+		if firstFlushMs < 0 {
+			firstFlushMs = time.Since(startTime).Milliseconds()
+		}
+		c.Writer.Flush()
+	}
 	var streamFailoverErr *UpstreamFailoverError
 	var streamNonFailoverErr error
-	terminalEventType := ""
 	// Grok chat bridge reuses Responses SSE; count native search tools for surcharge.
 	searchCount := 0
 	streamSearchSeen := make(map[string]struct{})
@@ -900,10 +950,12 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 
 	processDataLine := func(payload string) bool {
 		payload = string(restoreCodexToolNamesFromContext(c, []byte(payload)))
+		firstPayload := firstChunk
 		if firstChunk {
 			firstChunk = false
 			ms := int(time.Since(startTime).Milliseconds())
 			firstTokenMs = &ms
+			firstEventMs = int64(ms)
 		}
 		if countSearch {
 			searchCount += countGrokNativeSearchCallsInSSEDataDedup([]byte(payload), streamSearchSeen)
@@ -917,8 +969,14 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			)
 			return false
 		}
+		if firstPayload {
+			firstEventType = truncateString(event.Type, 128)
+		}
 		observer.ObserveOpenAI([]byte(payload), event.Type)
 		refusalDetector.ObservePayload([]byte(payload))
+		if refusalDetector.Enabled() && firstSignalMs < 0 && refusalDetector.ShouldReleaseClientOutput() {
+			firstSignalMs, firstSignalType = time.Since(startTime).Milliseconds(), truncateString(event.Type, 128)
+		}
 		s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 
 		isTerminalEvent := isOpenAICompatResponsesTerminalEvent(event.Type)
@@ -953,10 +1011,10 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 					if clientMsg == "" {
 						clientMsg = "Request blocked by upstream cyber-security policy"
 					}
-					if _, err := fmt.Fprint(c.Writer, buildChatStreamErrorSSE(code, clientMsg)); err == nil {
-						_, _ = fmt.Fprint(c.Writer, "data: [DONE]\n\n")
-						if fl, ok := c.Writer.(http.Flusher); ok {
-							fl.Flush()
+					if err := writeDiagnostic(buildChatStreamErrorSSE(code, clientMsg), "policy_error"); err == nil {
+						_ = writeDiagnostic("data: [DONE]\n\n", "done")
+						if _, ok := c.Writer.(http.Flusher); ok {
+							flushDiagnostic()
 						}
 					}
 					// 无条件置位：成功路径防 finalizeStream 重复 [DONE]；写失败意味着连接已不可写，
@@ -993,10 +1051,13 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 				},
 			})
 			if c != nil && c.Writer != nil && !c.Writer.Written() {
+				if firstWriteMs < 0 {
+					firstWriteMs, firstWriteKind = time.Since(startTime).Milliseconds(), "http_error"
+				}
 				writeChatCompletionsError(c, defaultStatus, defaultErrType, defaultMsg)
 				clientOutputStarted = true
 			} else if c != nil && c.Writer != nil && !clientDisconnected {
-				if _, err := fmt.Fprintf(c.Writer, "data: %s\n\n", errorPayload); err != nil {
+				if err := writeDiagnostic(fmt.Sprintf("data: %s\n\n", errorPayload), "stream_error"); err != nil {
 					clientDisconnected = true
 					logger.L().Info("openai chat_completions stream: client disconnected while writing upstream error",
 						zap.String("request_id", requestID),
@@ -1004,16 +1065,22 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 				}
 			}
 			if !clientDisconnected {
-				c.Writer.Flush()
+				flushDiagnostic()
 			}
 			streamNonFailoverErr = fmt.Errorf("upstream response failed: %s", message)
 			return true
 		}
 
 		chunks := apicompat.ResponsesEventToChatChunks(&event, state)
+		if len(chunks) > 0 && firstConvertedMs < 0 {
+			firstConvertedMs, firstConvertedType = time.Since(startTime).Milliseconds(), truncateString(event.Type, 128)
+		}
 		if !clientDisconnected {
 			for _, chunk := range chunks {
 				refusalDetector.ObserveChatChunk(chunk)
+				if refusalDetector.Enabled() && firstSignalMs < 0 && refusalDetector.ShouldReleaseClientOutput() {
+					firstSignalMs, firstSignalType = time.Since(startTime).Milliseconds(), truncateString(event.Type, 128)
+				}
 				sse, err := apicompat.ChatChunkToSSE(chunk)
 				if err != nil {
 					logger.L().Warn("openai chat_completions stream: failed to marshal chunk",
@@ -1027,9 +1094,10 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 					continue
 				}
 				if !clientOutputStarted {
+					pendingAtRelease = len(pendingSSE)
 					writeStreamHeaders()
 					for _, pending := range pendingSSE {
-						if _, err := fmt.Fprint(c.Writer, pending); err != nil {
+						if err := writeDiagnostic(pending, "pending_chunk"); err != nil {
 							clientDisconnected = true
 							logger.L().Info("openai chat_completions stream: client disconnected while flushing pending chunks",
 								zap.String("request_id", requestID),
@@ -1043,7 +1111,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 						break
 					}
 				}
-				if _, err := fmt.Fprint(c.Writer, sse); err != nil {
+				if err := writeDiagnostic(sse, "chunk"); err != nil {
 					clientDisconnected = true
 					logger.L().Info("openai chat_completions stream: client disconnected, continuing to drain upstream for billing",
 						zap.String("request_id", requestID),
@@ -1053,7 +1121,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			}
 		}
 		if len(chunks) > 0 && !clientDisconnected && clientOutputStarted {
-			c.Writer.Flush()
+			flushDiagnostic()
 		}
 		return isTerminalEvent
 	}
@@ -1082,7 +1150,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 				if !clientOutputStarted {
 					writeStreamHeaders()
 					for _, pending := range pendingSSE {
-						if _, err := fmt.Fprint(c.Writer, pending); err != nil {
+						if err := writeDiagnostic(pending, "pending_final_chunk"); err != nil {
 							clientDisconnected = true
 							logger.L().Info("openai chat_completions stream: client disconnected during pending final flush",
 								zap.String("request_id", requestID),
@@ -1096,7 +1164,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 						break
 					}
 				}
-				if _, err := fmt.Fprint(c.Writer, sse); err != nil {
+				if err := writeDiagnostic(sse, "final_chunk"); err != nil {
 					clientDisconnected = true
 					logger.L().Info("openai chat_completions stream: client disconnected during final flush",
 						zap.String("request_id", requestID),
@@ -1112,7 +1180,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			if len(pendingSSE) > 0 {
 				writeStreamHeaders()
 				for _, pending := range pendingSSE {
-					if _, err := fmt.Fprint(c.Writer, pending); err != nil {
+					if err := writeDiagnostic(pending, "pending_final_chunk"); err != nil {
 						clientDisconnected = true
 						logger.L().Info("openai chat_completions stream: client disconnected during final pending flush",
 							zap.String("request_id", requestID),
@@ -1127,7 +1195,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 		// Send [DONE] sentinel
 		if !clientDisconnected {
 			writeStreamHeaders()
-			if _, err := fmt.Fprint(c.Writer, "data: [DONE]\n\n"); err != nil {
+			if err := writeDiagnostic("data: [DONE]\n\n", "done"); err != nil {
 				clientDisconnected = true
 				logger.L().Info("openai chat_completions stream: client disconnected during done flush",
 					zap.String("request_id", requestID),
@@ -1136,7 +1204,7 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			clientOutputStarted = !clientDisconnected
 		}
 		if !clientDisconnected {
-			c.Writer.Flush()
+			flushDiagnostic()
 		}
 		logOpenAISuccessMissingUsage(c.Request.Context(), c, account, resp, &usage, terminalEventType, clientDisconnected)
 		return resultWithUsage(), nil
@@ -1305,14 +1373,14 @@ func (s *OpenAIGatewayService) handleChatStreamingResponse(
 			}
 			// Send SSE comment as keepalive
 			writeStreamHeaders()
-			if _, err := fmt.Fprint(c.Writer, ":\n\n"); err != nil {
+			if err := writeDiagnostic(":\n\n", "keepalive"); err != nil {
 				logger.L().Info("openai chat_completions stream: client disconnected during keepalive",
 					zap.String("request_id", requestID),
 				)
 				clientDisconnected = true
 				continue
 			}
-			c.Writer.Flush()
+			flushDiagnostic()
 		}
 	}
 }

@@ -8,8 +8,8 @@ import (
 	"sync"
 
 	"github.com/Wei-Shaw/sub2api/internal/payment"
-	stripe "github.com/stripe/stripe-go/v85"
-	"github.com/stripe/stripe-go/v85/webhook"
+	stripe "github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/webhook"
 )
 
 // Stripe constants.
@@ -101,7 +101,7 @@ func (s *Stripe) CreatePayment(ctx context.Context, req payment.CreatePaymentReq
 		return nil, fmt.Errorf("stripe create payment: %w", err)
 	}
 
-	// Collect all Stripe payment_method_types from the instance's configured sub-methods
+	// Collect all Stripe allowed_payment_method_types from the instance's configured sub-methods
 	methods := resolveStripeMethodTypes(req.InstanceSubMethods)
 
 	pmTypes := make([]*string, len(methods))
@@ -110,11 +110,11 @@ func (s *Stripe) CreatePayment(ctx context.Context, req payment.CreatePaymentReq
 	}
 
 	params := &stripe.PaymentIntentCreateParams{
-		Amount:             stripe.Int64(amountInMinorUnit),
-		Currency:           stripe.String(strings.ToLower(currency)),
-		PaymentMethodTypes: pmTypes,
-		Description:        stripe.String(req.Subject),
-		Metadata:           map[string]string{"orderId": req.OrderID},
+		Amount:                    stripe.Int64(amountInMinorUnit),
+		Currency:                  stripe.String(strings.ToLower(currency)),
+		AllowedPaymentMethodTypes: pmTypes,
+		Description:               stripe.String(req.Subject),
+		Metadata:                  map[string]string{"orderId": req.OrderID},
 	}
 
 	// WeChat Pay requires payment_method_options with client type

@@ -5,19 +5,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        // 主色调 - Teal/Cyan 青色系
+        // DSH 交互强调色
         primary: {
-          50: '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
-          950: '#042f2e'
+          50: '#f4f6fc',
+          100: '#e6ebfa',
+          200: '#d5def7',
+          300: '#b6c3ef',
+          400: '#94a5da',
+          500: '#657bb8',
+          600: '#5266a1',
+          700: '#425487',
+          800: '#344471',
+          900: '#273453',
+          950: '#1b243c'
         },
         // 辅助色 - 深蓝灰
         accent: {
@@ -35,17 +35,17 @@ export default {
         },
         // 深色模式背景
         dark: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#020617'
+          50: '#f7f8fa',
+          100: '#e9ecf4',
+          200: '#d5daea',
+          300: '#bbc5d7',
+          400: '#a4adbf',
+          500: '#909bb0',
+          600: '#535d71',
+          700: '#2b303e',
+          800: '#151821',
+          900: '#11131a',
+          950: '#0e1015'
         }
       },
       fontFamily: {
@@ -67,15 +67,15 @@ export default {
       boxShadow: {
         glass: '0 8px 32px rgba(0, 0, 0, 0.08)',
         'glass-sm': '0 4px 16px rgba(0, 0, 0, 0.06)',
-        glow: '0 0 20px rgba(20, 184, 166, 0.25)',
-        'glow-lg': '0 0 40px rgba(20, 184, 166, 0.35)',
+        glow: '0 0 20px rgba(101, 123, 184, 0.14)',
+        'glow-lg': '0 0 40px rgba(101, 123, 184, 0.20)',
         card: '0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06)',
         'card-hover': '0 10px 40px rgba(0, 0, 0, 0.08)',
         'inner-glow': 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-primary': 'linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)',
+        'gradient-primary': 'linear-gradient(135deg, #657bb8 0%, #5266a1 100%)',
         'gradient-dark': 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
         'gradient-glass':
           'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
@@ -118,7 +118,7 @@ export default {
           '100%': { backgroundPosition: '200% 0' }
         },
         glow: {
-          '0%': { boxShadow: '0 0 20px rgba(20, 184, 166, 0.25)' },
+          '0%': { boxShadow: '0 0 20px rgba(101, 123, 184, 0.14)' },
           '100%': { boxShadow: '0 0 30px rgba(20, 184, 166, 0.4)' }
         }
       },

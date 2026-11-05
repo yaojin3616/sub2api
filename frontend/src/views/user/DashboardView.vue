@@ -1,10 +1,24 @@
 <template>
-  <AppLayout>
-    <div class="space-y-6">
+  <AppLayout class="dashboard-page">
+    <div class="dashboard-content space-y-5">
+      <section class="dashboard-intro">
+        <div>
+          <h2>{{ t('dashboard.title') }}</h2>
+          <p>{{ t('dashboard.welcomeMessage') }}</p>
+        </div>
+        <div class="dashboard-actions">
+          <button type="button" class="btn btn-secondary" :disabled="loadingCharts" @click="refreshAll">
+            {{ t('common.refresh') }}
+          </button>
+          <router-link to="/keys" class="btn btn-primary">
+            {{ t('dashboard.createApiKey') }}
+          </router-link>
+        </div>
+      </section>
       <div v-if="loading" class="flex items-center justify-center py-12"><LoadingSpinner /></div>
       <template v-else-if="stats">
         <UserDashboardStats :stats="stats" :balance="user?.balance || 0" :is-simple="authStore.isSimpleMode" :platform-quotas="platformQuotas" />
-        <UserDashboardCharts v-model:startDate="startDate" v-model:endDate="endDate" v-model:granularity="granularity" :loading="loadingCharts" :trend="trendData" :models="modelStats" @dateRangeChange="loadCharts" @granularityChange="loadCharts" @refresh="refreshAll" />
+        <UserDashboardCharts v-model:startDate="startDate" v-model:endDate="endDate" v-model:granularity="granularity" :loading="loadingCharts" :trend="trendData" :models="modelStats" @dateRangeChange="loadCharts" @granularityChange="loadCharts" />
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div class="lg:col-span-2"><UserDashboardRecentUsage :data="recentUsage" :loading="loadingUsage" /></div>
           <div class="lg:col-span-1"><UserDashboardQuickActions /></div>
@@ -20,9 +34,11 @@ import AppLayout from '@/components/layout/AppLayout.vue'; import LoadingSpinner
 import UserDashboardStats from '@/components/user/dashboard/UserDashboardStats.vue'; import UserDashboardCharts from '@/components/user/dashboard/UserDashboardCharts.vue'
 import UserDashboardRecentUsage from '@/components/user/dashboard/UserDashboardRecentUsage.vue'; import UserDashboardQuickActions from '@/components/user/dashboard/UserDashboardQuickActions.vue'
 import type { UsageLog, TrendDataPoint, ModelStat, PlatformQuotaItem } from '@/types'
+import { useI18n } from 'vue-i18n'
 import { getMyPlatformQuotas } from '@/api/user'
 import { formatDateLocalInput } from '@/utils/format'
 
+const { t } = useI18n()
 const authStore = useAuthStore(); const user = computed(() => authStore.user)
 const stats = ref<UserStatsType | null>(null); const loading = ref(false); const loadingUsage = ref(false); const loadingCharts = ref(false)
 const trendData = ref<TrendDataPoint[]>([]); const modelStats = ref<ModelStat[]>([]); const recentUsage = ref<UsageLog[]>([])
@@ -38,3 +54,56 @@ const refreshAll = () => { loadStats(); loadCharts(); loadRecent(); loadPlatform
 
 onMounted(() => { refreshAll() })
 </script>
+
+<style scoped>
+.dashboard-page :deep(.app-header h1) { font-size: 14px; }
+.dashboard-page :deep(.app-header h1 + p) { display: none; }
+.dashboard-content { max-width: 1440px; margin-inline: auto; min-width: 0; }
+.dashboard-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.dashboard-intro h2 {
+  color: var(--dsh-text);
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+.dashboard-intro p { margin-top: 4px; color: var(--dsh-muted); font-size: 13px; }
+.dashboard-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dashboard-content :deep(.dashboard-stat > div) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px;
+}
+.dashboard-content :deep(.dashboard-stat > div > div:first-child) {
+  grid-area: 1 / 2;
+  padding: 0;
+  background: transparent;
+}
+.dashboard-content :deep(.dashboard-stat > div > div:first-child svg) {
+  width: 15px;
+  height: 15px;
+  color: var(--dsh-muted);
+}
+.dashboard-content :deep(.dashboard-stat > div > div:last-child) {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dashboard-content :deep(.dashboard-stat .text-xl) {
+  margin-block: 4px;
+  color: var(--dsh-text);
+  font-size: 23px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+}
+.dashboard-content :deep(.dashboard-stat .text-xs) { color: var(--dsh-muted); }
+.dashboard-content :deep(.dashboard-stat .text-purple-600) { color: var(--dsh-accent); }
+.dashboard-content :deep(.dashboard-chart-toolbar) { padding: 10px 14px; }
+
+@media (min-width: 1280px) {
+  .dashboard-content :deep(.dashboard-core-stats) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dashboard-content :deep(.dashboard-core-stats-simple) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dashboard-content :deep(.dashboard-chart-grid) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+</style>

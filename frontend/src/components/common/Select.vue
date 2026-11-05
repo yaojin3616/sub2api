@@ -519,27 +519,34 @@ onUnmounted(() => {
 
 <style scoped>
 .select-trigger {
-  @apply flex w-full items-center justify-between gap-2;
-  @apply rounded-xl px-4 py-2.5 text-sm;
-  @apply bg-white dark:bg-dark-800;
-  @apply border border-gray-200 dark:border-dark-600;
-  @apply text-gray-900 dark:text-gray-100;
-  @apply transition-all duration-200;
-  @apply focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30;
-  @apply hover:border-gray-300 dark:hover:border-dark-500;
-  @apply cursor-pointer;
+  @apply flex w-full items-center justify-between gap-2 px-3 py-2;
+  min-height: 36px;
+  border: 1px solid var(--dsh-line-strong);
+  border-radius: 6px;
+  background: var(--dsh-panel);
+  color: var(--dsh-text);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
 }
+.select-trigger:hover:not(:disabled) { background: var(--dsh-raised); }
 
+.select-trigger:focus-visible,
 .select-trigger-open {
-  @apply border-primary-500 ring-2 ring-primary-500/30;
+  border-color: var(--dsh-accent);
+  outline: 2px solid var(--dsh-focus);
 }
 
-.select-trigger-error {
-  @apply border-red-500 focus:border-red-500 focus:ring-red-500/30;
+.select-trigger-error { border-color: var(--dsh-danger); }
+.select-trigger-error:focus-visible {
+  outline-color: color-mix(in srgb, var(--dsh-danger) 28%, transparent);
 }
 
 .select-trigger-disabled {
-  @apply cursor-not-allowed bg-gray-100 opacity-60 dark:bg-dark-900;
+  background: var(--dsh-disabled-bg);
+  color: var(--dsh-disabled-text);
+  cursor: not-allowed;
 }
 
 .select-value {
@@ -559,13 +566,11 @@ onUnmounted(() => {
 
 <style>
 .select-dropdown-portal {
-  @apply w-max min-w-[200px];
-  @apply bg-white dark:bg-dark-800;
-  @apply rounded-xl;
-  @apply border border-gray-200 dark:border-dark-700;
-  @apply shadow-lg shadow-black/10 dark:shadow-black/30;
-  @apply overflow-hidden;
-  pointer-events: auto !important;
+  @apply w-max min-w-[200px] overflow-hidden p-1;
+  border: 1px solid var(--dsh-line-strong);
+  border-radius: 8px;
+  background: var(--dsh-overlay);
+  box-shadow: var(--dsh-shadow-popover);
 }
 
 .select-dropdown-portal .select-search {
@@ -586,7 +591,7 @@ onUnmounted(() => {
 
 .select-dropdown-portal .select-option {
   @apply flex items-center justify-between gap-2;
-  @apply px-4 py-2.5 text-sm;
+  @apply rounded-md px-3 py-2 text-[13px];
   @apply text-gray-700 dark:text-gray-300;
   @apply cursor-pointer transition-colors duration-150;
   @apply hover:bg-gray-50 dark:hover:bg-dark-700;
@@ -594,8 +599,8 @@ onUnmounted(() => {
 }
 
 .select-dropdown-portal .select-option-selected {
-  @apply bg-primary-50 dark:bg-primary-900/20;
-  @apply text-primary-700 dark:text-primary-300;
+  background: var(--dsh-selected);
+  color: var(--dsh-accent);
 }
 
 .select-dropdown-portal .select-option-focused {

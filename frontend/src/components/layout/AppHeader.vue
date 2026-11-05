@@ -1,5 +1,5 @@
 <template>
-  <header class="glass sticky top-0 z-30 border-b border-gray-200/50 dark:border-dark-700/50">
+  <header class="app-header sticky top-0 z-30 border-b">
     <div class="flex h-16 items-center justify-between gap-2 px-2 sm:px-4 md:px-6">
       <!-- Left: Mobile Menu Toggle + Page Title -->
       <div class="flex shrink-0 items-center gap-2 sm:gap-4">
@@ -404,4 +404,9 @@ onBeforeUnmount(() => {
   opacity: 0;
   transform: scale(0.95) translateY(-4px);
 }
+</style>
+
+<style scoped>
+.app-header { background: var(--dsh-bg); border-color: var(--dsh-line); }
+.app-header h1 { color: var(--dsh-text); font-size: 15px; font-weight: 600; }
 </style>

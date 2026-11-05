@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import checker from 'vite-plugin-checker'
 import { resolve } from 'path'
+import { resolveSiteName } from './src/utils/siteName'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -27,14 +28,11 @@ function isSafeImageUrl(value: string): boolean {
 }
 
 function injectBranding(html: string, config: { site_name?: string; site_logo?: string }): string {
-  let brandedHtml = html
-  const siteName = config.site_name?.trim()
-  if (siteName) {
-    brandedHtml = brandedHtml.replace(
-      /<title>[^<]*<\/title>/i,
-      `<title>${escapeHtml(siteName)} - AI API Gateway</title>`,
-    )
-  }
+  const siteName = resolveSiteName(config.site_name)
+  let brandedHtml = html.replace(
+    /<title>[^<]*<\/title>/i,
+    `<title>${escapeHtml(siteName)} - AI API Gateway</title>`,
+  )
 
   const siteLogo = config.site_logo?.trim()
   if (siteLogo && isSafeImageUrl(siteLogo)) {

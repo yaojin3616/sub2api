@@ -104,6 +104,13 @@ describe('HomeView compact mode', () => {
     expect(wrapper.get('[data-testid="compact-home"]').text()).toContain('Test site')
   })
 
+  it.each([true, false])('uses the Router brand for the legacy site name in compact mode %s', (compact) => {
+    const wrapper = mountHome({ compact_home_enabled: compact, site_name: 'Bisheng LLM' })
+
+    expect(wrapper.text()).toContain('Bisheng Router')
+    expect(wrapper.text()).not.toContain('Bisheng LLM')
+  })
+
   it.each([undefined, false])('selects the default home when compact mode is %s', (enabled) => {
     const settings = enabled === undefined ? {} : { compact_home_enabled: enabled }
     const wrapper = mountHome(settings)

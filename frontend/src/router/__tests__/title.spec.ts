@@ -20,9 +20,9 @@ describe('resolveDocumentTitle', () => {
     expect(resolveDocumentTitle(undefined, 'My Site')).toBe('My Site')
   })
 
-  it('站点名为空时，回退默认站点名', () => {
-    expect(resolveDocumentTitle('Dashboard', '')).toBe('Dashboard - Sub2API')
-    expect(resolveDocumentTitle(undefined, '   ')).toBe('Sub2API')
+  it.each(['', '   ', 'Bisheng LLM', 'Sub2API', 'DSH'])('统一空白和旧站点名 %j', (siteName) => {
+    expect(resolveDocumentTitle('Dashboard', siteName)).toBe('Dashboard - Bisheng Router')
+    expect(resolveDocumentTitle(undefined, siteName)).toBe('Bisheng Router')
   })
 
   it('站点名变更时仅影响后续路由标题计算', () => {

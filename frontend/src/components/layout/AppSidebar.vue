@@ -260,7 +260,7 @@ const homePath = computed(() => (isAdmin.value ? '/admin/dashboard' : '/dashboar
 // state so an active group can still be collapsed manually.
 const groupExpandOverrides = ref<Map<string, boolean>>(new Map())
 
-const brandName = 'DSH'
+const brandName = computed(() => appStore.siteName)
 const siteVersion = computed(() => appStore.siteVersion)
 
 // SVG Icon Components

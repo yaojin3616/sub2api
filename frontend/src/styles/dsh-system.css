@@ -1,0 +1,62 @@
+/* Colors shared by the dashboard, application shell, and public forms. */
+:root {
+  --dsh-bg: #f7f8fa;
+  --dsh-panel: #fff;
+  --dsh-sidebar: #f3f4f7;
+  --dsh-raised: #f0f2f6;
+  --dsh-hover: #e8ebf1;
+  --dsh-line: #dce1e9;
+  --dsh-line-strong: #cbd2df;
+  --dsh-text: #222632;
+  --dsh-muted: #596475;
+  --dsh-subtle: #647084;
+  --dsh-accent: #5266a1;
+  --dsh-accent-soft: #edf0fa;
+  --dsh-selected: #e6ebfa;
+  --dsh-focus: #5266a133;
+  --dsh-table-head: #f3f5f8;
+  --dsh-action: #272c38;
+  --dsh-action-hover: #3a4252;
+  --dsh-action-text: #fff;
+  --dsh-disabled-bg: #eceff4;
+  --dsh-disabled-text: #6b7586;
+  --dsh-disabled-line: #dce1e9;
+  --dsh-success: #267f60;
+  --dsh-warning: #865b20;
+  --dsh-danger: #a94253;
+  --dsh-overlay: #fff;
+  --dsh-shadow-popover: 0 12px 36px -12px #22263240;
+}
+
+html.dark {
+  --dsh-bg: #0e1015;
+  --dsh-panel: #151821;
+  --dsh-sidebar: #11131a;
+  --dsh-raised: #1c202b;
+  --dsh-hover: #1d212d;
+  --dsh-line: #2b303e;
+  --dsh-line-strong: #3b4355;
+  --dsh-text: #e9ecf4;
+  --dsh-muted: #a4adbf;
+  --dsh-subtle: #909bb0;
+  --dsh-accent: #b6c3ef;
+  --dsh-accent-soft: #20283b;
+  --dsh-selected: #242d43;
+  --dsh-focus: #b6c3ef33;
+  --dsh-table-head: #191d27;
+  --dsh-action: #e6eaf4;
+  --dsh-action-hover: #f3f5fb;
+  --dsh-action-text: #1c202a;
+  --dsh-disabled-bg: #202430;
+  --dsh-disabled-text: #929caf;
+  --dsh-disabled-line: #32394a;
+  --dsh-success: #79c8a8;
+  --dsh-warning: #dbb779;
+  --dsh-danger: #e097a3;
+  --dsh-overlay: #1c202b;
+  --dsh-shadow-popover: 0 12px 36px -12px #000a;
+}
+
+input[type='checkbox'], input[type='radio'] {
+  accent-color: var(--dsh-accent);
+}

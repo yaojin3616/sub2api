@@ -54,6 +54,7 @@ interface Props {
    * 只关心费率、不关心有效期的场景）。
    */
   alwaysShowRate?: boolean
+  tone?: 'neutral'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -131,6 +132,7 @@ const labelText = computed(() => {
 // Label style based on type and days remaining
 const labelClass = computed(() => {
   const base = 'px-1.5 py-0.5 rounded text-[10px] font-semibold'
+  if (props.tone === 'neutral') return `${base} bg-[var(--dsh-hover)] text-[var(--dsh-muted)] tabular-nums`
 
   if (!isSubscription.value) {
     // Standard: subtle background (不再为专属倍率使用不同的背景色)
@@ -189,6 +191,7 @@ const peakRateClass = computed(() => {
 
 // Badge color based on platform and subscription type
 const badgeClass = computed(() => {
+  if (props.tone === 'neutral') return 'max-w-full border border-[var(--dsh-line)] bg-[var(--dsh-raised)] text-[var(--dsh-text)]'
   if (props.platform === 'anthropic') {
     // Claude: orange theme
     return isSubscription.value

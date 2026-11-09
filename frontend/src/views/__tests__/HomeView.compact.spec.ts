@@ -31,9 +31,10 @@ vi.mock('@/stores/app', () => ({
 
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>()
+  const { ref } = await import('vue')
   return {
     ...actual,
-    useI18n: () => ({ t: (key: string) => key }),
+    useI18n: () => ({ t: (key: string) => key, locale: ref('zh') }),
   }
 })
 
@@ -103,12 +104,34 @@ describe('HomeView compact mode', () => {
     expect(wrapper.get('[data-testid="compact-home"]').text()).toContain('Test site')
   })
 
+  it.each([true, false])('uses the Router brand for the legacy site name in compact mode %s', (compact) => {
+    const wrapper = mountHome({ compact_home_enabled: compact, site_name: 'Bisheng LLM' })
+
+    expect(wrapper.text()).toContain('Bisheng Router')
+    expect(wrapper.text()).not.toContain('Bisheng LLM')
+  })
+
   it.each([undefined, false])('selects the default home when compact mode is %s', (enabled) => {
     const settings = enabled === undefined ? {} : { compact_home_enabled: enabled }
     const wrapper = mountHome(settings)
 
     expect(wrapper.find('[data-testid="compact-home"]').exists()).toBe(false)
-    expect(wrapper.find('.terminal-container').exists()).toBe(true)
+    expect(wrapper.text()).toContain('/v1/messages')
+  })
+
+  it.each([
+    { authenticated: false, admin: false, destination: '/login' },
+    { authenticated: true, admin: false, destination: '/dashboard' },
+    { authenticated: true, admin: true, destination: '/admin/dashboard' },
+  ])('shows the redesigned home with $destination as the primary destination', ({ authenticated, admin, destination }) => {
+    authStore.isAuthenticated = authenticated
+    authStore.isAdmin = admin
+    const wrapper = mountHome()
+
+    expect(wrapper.get('.token-landing [role="img"]').attributes('aria-label')).toContain('演示数据')
+    const actions = wrapper.findAllComponents(RouterLinkStub)
+      .filter(link => ['landing-nav-login', 'landing-button-primary'].some(className => link.classes().includes(className)))
+    expect(actions.map(link => link.props('to'))).toEqual([destination, destination])
   })
 
   it('links unauthenticated visitors to login', () => {

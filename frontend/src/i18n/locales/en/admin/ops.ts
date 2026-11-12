@@ -404,6 +404,11 @@ export default {
         suggestPlatform: 'Platform error: prioritize investigation and fix',
         suggestGeneric: 'See details for more context',
         apiKeyPrefix: 'Key Prefix',
+        requestKey: 'Request Key',
+        rateLimitSource: 'Rate limit source',
+        rateLimitType: 'Rate limit type',
+        rateLimitSources: { local: 'Local system limit', upstream: 'Upstream response', unknown: 'Unknown' },
+        rateLimitTypes: { concurrency: 'Concurrency / wait queue limit', tpm: 'TPM (tokens per minute)', rpm: 'RPM (requests per minute)', quota: 'Quota exhausted', unknown: 'Unknown (error does not specify the limit)' },
         keyDeletedBadge: 'Key Deleted'
       },
       requestDetails: {

@@ -404,6 +404,11 @@ export default {
         suggestPlatform: '🚨 平台错误，建议立即排查修复',
         suggestGeneric: '查看详情了解更多信息',
         apiKeyPrefix: 'Key 前缀',
+        requestKey: '请求 Key',
+        rateLimitSource: '限流来源',
+        rateLimitType: '限流类型',
+        rateLimitSources: { local: '本系统限制', upstream: '上游返回', unknown: '未明确' },
+        rateLimitTypes: { concurrency: '并发 / 等待队列限制', tpm: 'TPM（每分钟 Token 数）', rpm: 'RPM（每分钟请求数）', quota: '额度 / 配额耗尽', unknown: '未明确（错误信息未明确限流类型）' },
         keyDeletedBadge: 'Key 已删除'
       },
       requestDetails: {

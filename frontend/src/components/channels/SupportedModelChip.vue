@@ -1,67 +1,55 @@
 <template>
-  <div class="relative inline-block">
-    <span
+  <div class="min-w-0 max-w-full">
+    <button
       ref="triggerEl"
-      :class="[
-        'inline-flex cursor-help items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors',
-        effectivePlatform
-          ? platformBadgeClass(effectivePlatform)
-          : 'border-gray-200 bg-gray-50 text-gray-700 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300',
-      ]"
+      type="button"
+      class="model-chip"
+      :aria-describedby="show ? tooltipId : undefined"
       @mouseenter="onEnter"
       @mouseleave="onLeave"
-      @focusin="onEnter"
-      @focusout="onLeave"
+      @focus="onEnter"
+      @blur="onLeave"
+      @click="onEnter"
+      @keydown.esc.stop="onLeave"
       tabindex="0"
     >
       <PlatformIcon
-        v-if="effectivePlatform"
+        v-if="showPlatform && effectivePlatform"
         :platform="effectivePlatform as GroupPlatform"
         size="xs"
+        class="shrink-0"
       />
-      <span
-        v-if="showPlatform && model.platform"
-        class="rounded bg-gray-200/60 px-1 text-[10px] uppercase text-gray-600 dark:bg-dark-700 dark:text-gray-400"
-      >
+      <span v-if="showPlatform && model.platform" class="model-platform">
         {{ model.platform }}
       </span>
-      {{ model.name }}
-    </span>
+      <span class="min-w-0 [overflow-wrap:anywhere]">{{ model.name }}</span>
+    </button>
 
     <!-- Teleport to body so the popover is not clipped by card/overflow-hidden
          ancestors. Fixed-position coords are computed from the trigger's
          bounding rect; re-measured on enter / scroll / resize. -->
     <Teleport to="body">
       <div
-        v-show="show"
+        v-if="show"
+        :id="tooltipId"
         ref="popoverEl"
         role="tooltip"
-        class="pointer-events-none fixed z-[99999] w-80 max-w-[min(22rem,calc(100vw-1rem))] rounded-lg border bg-white text-xs shadow-xl dark:bg-dark-800"
-        :class="[popoverBorderClass]"
+        class="model-tooltip pointer-events-none fixed z-[99999] w-80 max-w-[calc(100vw-1rem)] text-xs"
         :style="popoverStyle"
       >
-        <!-- Header：平台主题色背景，含模型名 + 平台徽章 -->
-        <div
-          class="flex items-center justify-between gap-2 rounded-t-lg border-b px-3 py-2"
-          :class="[popoverHeaderClass, popoverBorderClass]"
-        >
-          <span class="truncate font-semibold">{{ model.name }}</span>
-          <span
-            v-if="model.platform"
-            class="flex-shrink-0 rounded bg-white/70 px-1.5 py-0.5 text-[10px] uppercase tracking-wide dark:bg-dark-900/60"
-          >
-            {{ model.platform }}
-          </span>
+        <div class="model-tooltip-heading flex items-start justify-between gap-2 px-3 py-2.5">
+          <span class="min-w-0 font-semibold [overflow-wrap:anywhere]">{{ model.name }}</span>
+          <span v-if="effectivePlatform" class="model-platform shrink-0">{{ effectivePlatform }}</span>
         </div>
 
         <div class="p-3">
-          <div v-if="!model.pricing" class="text-gray-500 dark:text-gray-400">
+          <div v-if="!model.pricing" class="text-[var(--dsh-muted)]">
             {{ noPricingLabel }}
           </div>
 
-          <div v-else class="space-y-2 text-gray-700 dark:text-gray-300">
+          <div v-else class="space-y-2 tabular-nums">
             <div class="flex justify-between">
-              <span class="text-gray-500 dark:text-gray-400">{{ t(prefixKey('billingMode')) }}</span>
+              <span class="text-[var(--dsh-muted)]">{{ t(prefixKey('billingMode')) }}</span>
               <span>{{ billingModeLabel }}</span>
             </div>
 
@@ -152,8 +140,7 @@
 
             <div
               v-if="model.pricing.intervals && model.pricing.intervals.length > 0"
-              class="mt-2 border-t pt-2"
-              :class="[popoverBorderClass]"
+              class="mt-2 border-t border-[var(--dsh-line)] pt-2"
             >
               <div class="mb-1 font-medium text-gray-600 dark:text-gray-400">
                 {{ t(prefixKey('intervals')) }}
@@ -164,7 +151,7 @@
                   :key="idx"
                   class="flex justify-between text-[11px]"
                 >
-                  <span class="text-gray-500 dark:text-gray-400">
+                  <span class="text-[var(--dsh-muted)]">
                     <template v-if="iv.tier_label">{{ iv.tier_label }}</template>
                     <template v-else>{{ formatRange(iv.min_tokens, iv.max_tokens) }}</template>
                   </span>
@@ -180,7 +167,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PricingRow from './PricingRow.vue'
 import { formatScaled, resolveIntervalPrices } from '@/utils/pricing'
@@ -195,7 +182,6 @@ import {
 import type { UserPricingInterval, UserSupportedModel, UserSupportedModelPricing } from '@/api/channels'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import type { GroupPlatform } from '@/types'
-import { platformBadgeClass, platformBorderClass, platformBadgeLightClass } from '@/utils/platformColors'
 
 const props = withDefaults(
   defineProps<{
@@ -204,10 +190,7 @@ const props = withDefaults(
     pricingKeyPrefix?: string
     noPricingLabel?: string
     showPlatform?: boolean
-    /**
-     * 当 model.platform 缺失（如 admin 聚合场景）时，用父行的平台作为兜底着色。
-     * 仅用于视觉，不影响业务逻辑。
-     */
+    /** Fallback platform label when only the containing section identifies the platform. */
     platformHint?: string
   }>(),
   {
@@ -221,22 +204,10 @@ const props = withDefaults(
 const effectivePlatform = computed<string>(() => props.model.platform || props.platformHint || '')
 
 const { t } = useI18n()
+const tooltipId = useId()
 
 /** 按 token 定价展示时的换算单位：每百万 token。 */
 const perMillionScale = 1_000_000
-
-// Popover border + header classes echo the platform theme so each card reads
-// at a glance which model family it belongs to.
-const popoverBorderClass = computed(() =>
-  effectivePlatform.value
-    ? platformBorderClass(effectivePlatform.value)
-    : 'border-gray-200 dark:border-dark-600',
-)
-const popoverHeaderClass = computed(() =>
-  effectivePlatform.value
-    ? platformBadgeLightClass(effectivePlatform.value)
-    : 'bg-gray-50 text-gray-700 dark:bg-dark-700/60 dark:text-gray-300',
-)
 
 function prefixKey(k: string): string {
   return `${props.pricingKeyPrefix}.${k}`
@@ -315,8 +286,10 @@ function updatePosition() {
 }
 
 function onEnter() {
+  if (show.value) return
   show.value = true
   nextTick(() => {
+    if (!popoverEl.value) return
     updatePosition()
     window.addEventListener('scroll', updatePosition, true)
     window.addEventListener('resize', updatePosition)
@@ -334,3 +307,51 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', updatePosition)
 })
 </script>
+
+<style scoped>
+.model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  min-height: 1.625rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--dsh-line);
+  border-radius: 0.375rem;
+  background: var(--dsh-raised);
+  color: var(--dsh-text);
+  cursor: help;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  text-align: start;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+.model-chip:hover,
+.model-chip:focus-visible {
+  border-color: var(--dsh-line-strong);
+  background: var(--dsh-accent-soft);
+}
+
+.model-platform {
+  color: var(--dsh-accent);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.model-tooltip {
+  border: 1px solid var(--dsh-line-strong);
+  border-radius: 0.625rem;
+  background: var(--dsh-overlay);
+  color: var(--dsh-text);
+  box-shadow: var(--dsh-shadow-popover);
+}
+
+.model-tooltip-heading {
+  border-bottom: 1px solid var(--dsh-line);
+  border-radius: 0.625rem 0.625rem 0 0;
+  background: var(--dsh-accent-soft);
+}
+</style>

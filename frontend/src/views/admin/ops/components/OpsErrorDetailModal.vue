@@ -116,10 +116,28 @@
           </div>
         </div>
 
-        <div v-if="detail.api_key_prefix" class="rounded-xl bg-gray-50 p-4 dark:bg-dark-900">
-          <div class="text-xs font-bold uppercase tracking-wider text-gray-400">{{ t('admin.ops.errorDetail.apiKeyPrefix') }}</div>
+        <div class="rounded-xl bg-gray-50 p-4 dark:bg-dark-900">
+          <div class="text-xs font-bold uppercase tracking-wider text-gray-400">{{ t('admin.ops.errorDetail.requestKey') }}</div>
           <div class="mt-1 font-mono text-sm font-medium text-gray-900 dark:text-white">
-            {{ detail.api_key_prefix }}
+            {{ detail.api_key_name || '—' }}
+            <span v-if="detail.api_key_id != null"> (#{{ detail.api_key_id }})</span>
+            <span v-if="detail.api_key_deleted" class="ml-2 text-xs text-amber-600">{{ t('admin.ops.errorDetail.keyDeletedBadge') }}</span>
+          </div>
+          <div v-if="detail.api_key_prefix" class="mt-1 font-mono text-xs text-gray-500">
+            {{ t('admin.ops.errorDetail.apiKeyPrefix') }}: {{ detail.api_key_prefix }}…
+          </div>
+        </div>
+
+        <div v-if="detail.rate_limit_source" class="rounded-xl bg-gray-50 p-4 dark:bg-dark-900">
+          <div class="text-xs font-bold uppercase tracking-wider text-gray-400">{{ t('admin.ops.errorDetail.rateLimitSource') }}</div>
+          <div class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+            {{ t(`admin.ops.errorDetail.rateLimitSources.${detail.rate_limit_source}`) }}
+          </div>
+        </div>
+        <div v-if="detail.rate_limit_type" class="rounded-xl bg-gray-50 p-4 dark:bg-dark-900">
+          <div class="text-xs font-bold uppercase tracking-wider text-gray-400">{{ t('admin.ops.errorDetail.rateLimitType') }}</div>
+          <div class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+            {{ t(`admin.ops.errorDetail.rateLimitTypes.${detail.rate_limit_type}`) }}
           </div>
         </div>
 

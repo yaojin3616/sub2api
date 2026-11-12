@@ -1,15 +1,12 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <!-- Date Range Filter -->
-    <div class="card p-4">
+    <div class="card dashboard-chart-toolbar p-4">
       <div class="flex flex-wrap items-center gap-4">
         <div class="flex items-center gap-2">
           <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('dashboard.timeRange') }}:</span>
           <DateRangePicker :start-date="startDate" :end-date="endDate" @update:startDate="$emit('update:startDate', $event)" @update:endDate="$emit('update:endDate', $event)" @change="$emit('dateRangeChange', $event)" />
         </div>
-        <button @click="$emit('refresh')" :disabled="loading" class="btn btn-secondary">
-          {{ t('common.refresh') }}
-        </button>
         <div class="ml-auto flex items-center gap-2">
           <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('dashboard.granularity') }}:</span>
           <div class="w-28">
@@ -20,17 +17,19 @@
     </div>
 
     <!-- Charts Grid -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="dashboard-chart-grid grid grid-cols-1 gap-4">
+      <!-- Token Usage Trend Chart -->
+      <TokenUsageTrend :trend-data="trend" :loading="loading" />
+
       <!-- Model Distribution Chart -->
-      <div class="card relative overflow-hidden p-4">
+      <div class="card dashboard-model-panel relative overflow-hidden p-4">
         <div v-if="loading" class="absolute inset-0 z-10 flex items-center justify-center bg-white/50 backdrop-blur-sm dark:bg-dark-800/50">
           <LoadingSpinner size="md" />
         </div>
         <h3 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">{{ t('dashboard.modelDistribution') }}</h3>
-        <div class="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
-          <div class="h-48 w-48 shrink-0">
-            <Doughnut v-if="modelData" :data="modelData" :options="doughnutOptions" />
-            <div v-else class="flex h-full items-center justify-center text-sm text-gray-500 dark:text-gray-400">{{ t('dashboard.noDataAvailable') }}</div>
+        <div v-if="modelData" class="dashboard-model-layout flex flex-col items-center gap-4">
+          <div class="h-32 w-32 shrink-0">
+            <Doughnut :data="modelData" :options="doughnutOptions" />
           </div>
           <div class="max-h-48 w-full min-w-0 flex-1 overflow-auto">
             <table class="w-full text-xs">
@@ -55,15 +54,16 @@
             </table>
           </div>
         </div>
+        <div v-else class="flex h-48 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+          {{ t('dashboard.noDataAvailable') }}
+        </div>
       </div>
-
-      <!-- Token Usage Trend Chart -->
-      <TokenUsageTrend :trend-data="trend" :loading="loading" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { chartPalette } from '@/components/charts/chartPalette'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
@@ -77,20 +77,23 @@ import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Title, Tooltip, Legend, Filler)
 
 const props = defineProps<{ loading: boolean, startDate: string, endDate: string, granularity: string, trend: TrendDataPoint[], models: ModelStat[] }>()
-defineEmits(['update:startDate', 'update:endDate', 'update:granularity', 'dateRangeChange', 'granularityChange', 'refresh'])
+defineEmits(['update:startDate', 'update:endDate', 'update:granularity', 'dateRangeChange', 'granularityChange'])
 const { t } = useI18n()
 
 const modelData = computed(() => !props.models?.length ? null : {
   labels: props.models.map((m: ModelStat) => m.model),
   datasets: [{
     data: props.models.map((m: ModelStat) => m.total_tokens),
-    backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16']
+    backgroundColor: chartPalette,
+    borderWidth: 1,
+    hoverOffset: 4
   }]
 })
 
 const doughnutOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  cutout: '77%',
   plugins: {
     legend: { display: false },
     tooltip: {
@@ -101,3 +104,10 @@ const doughnutOptions = {
   }
 }
 </script>
+
+<style scoped>
+.dashboard-model-panel { container-type: inline-size; }
+@container (min-width: 410px) {
+  .dashboard-model-layout { flex-direction: row; gap: 20px; }
+}
+</style>

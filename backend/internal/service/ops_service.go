@@ -762,6 +762,7 @@ func (s *OpsService) GetErrorLogByID(ctx context.Context, id int64) (*OpsErrorLo
 			detail.UpstreamErrors = normalized
 		}
 	}
+	enrichOpsRateLimit(detail)
 	return detail, nil
 }
 

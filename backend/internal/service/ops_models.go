@@ -99,6 +99,10 @@ type OpsErrorLogDetail struct {
 
 	// Bound (non-deleted) key prefix, snapshotted at error time.
 	APIKeyPrefix string `json:"api_key_prefix,omitempty"`
+
+	// Derived from the final error, without rewriting historical logs.
+	RateLimitSource string `json:"rate_limit_source,omitempty"`
+	RateLimitType   string `json:"rate_limit_type,omitempty"`
 }
 
 type OpsErrorLogFilter struct {

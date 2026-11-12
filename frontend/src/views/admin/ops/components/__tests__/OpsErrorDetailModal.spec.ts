@@ -56,6 +56,12 @@ describe('OpsErrorDetailModal', () => {
       upstream_errors: '[]',
       account_name: 'account',
       group_name: 'group',
+      api_key_id: 42,
+      api_key_name: 'production-key',
+      api_key_prefix: 'sk-test1',
+      api_key_deleted: true,
+      rate_limit_source: 'upstream',
+      rate_limit_type: 'tpm',
       is_business_limited: false
     })
 
@@ -73,6 +79,12 @@ describe('OpsErrorDetailModal', () => {
     expect(wrapper.text()).toContain('provider rate limit exhausted')
     expect(wrapper.text()).toContain('admin.ops.errorDetail.upstreamStatus')
     expect(wrapper.text()).toContain('429')
+    expect(wrapper.text()).toContain('production-key')
+    expect(wrapper.text()).toContain('#42')
+    expect(wrapper.text()).toContain('sk-test1…')
+    expect(wrapper.text()).toContain('admin.ops.errorDetail.keyDeletedBadge')
+    expect(wrapper.text()).toContain('admin.ops.errorDetail.rateLimitSources.upstream')
+    expect(wrapper.text()).toContain('admin.ops.errorDetail.rateLimitTypes.tpm')
     expect(wrapper.findAll('pre')).toHaveLength(2)
     expect(wrapper.text()).not.toContain('admin.ops.errorDetail.payloads.upstream_detail')
   })

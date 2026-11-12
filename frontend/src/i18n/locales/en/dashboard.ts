@@ -609,10 +609,17 @@ export default {
 
   // Available Channels (user-facing)
   availableChannels: {
+    directory: 'Channel directory',
+    channelCount: '{count} channel | {count} channels',
+    platformCount: '{count} platform | {count} platforms',
+    noMatches: 'No matching channels or models',
     title: 'Available Channels',
     description: 'Channels you can access, along with their supported models and pricing',
     searchPlaceholder: 'Search channels or models...',
     empty: 'No available channels',
+    modelCount: '{count} model | {count} models',
+    moreModels: 'Show {count} more',
+    collapseModels: 'Show fewer',
     noModels: 'No models configured',
     noPricing: 'Pricing not configured',
     exclusive: 'Exclusive',

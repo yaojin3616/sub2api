@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <TablePageLayout>
+    <TablePageLayout class="keys-layout">
       <template #filters>
         <div class="flex flex-col gap-3">
           <div class="flex flex-wrap items-center gap-3">
@@ -70,20 +70,20 @@
             </button>
             <div
               v-if="showColumnDropdown"
-              class="absolute right-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
+              class="keys-overlay absolute right-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border py-1"
             >
               <button
                 v-for="col in toggleableColumns"
                 :key="col.key"
                 @click="toggleColumn(col.key)"
-                class="flex w-full items-center justify-between px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700"
+                class="keys-menu-option flex w-full items-center justify-between px-4 py-2 text-left text-sm"
               >
                 <span>{{ col.label }}</span>
                 <Icon
                   v-if="isColumnVisible(col.key)"
                   name="check"
                   size="sm"
-                  class="text-primary-500"
+                  class="text-[var(--dsh-accent)]"
                   :stroke-width="2"
                 />
               </button>
@@ -117,16 +117,16 @@
 
           <template #cell-key="{ value, row }">
             <div class="flex items-center gap-2">
-              <code class="code text-xs">
+              <code class="keys-mask rounded px-1.5 py-0.5 font-mono text-xs">
                 {{ maskApiKey(value) }}
               </code>
               <button
                 @click="copyToClipboard(value, row.id)"
-                class="rounded-lg p-1 transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
+                class="keys-interaction rounded-md p-1 transition-colors"
                 :class="
                   copiedKeyId === row.id
-                    ? 'text-green-500'
-                    : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    ? 'keys-copied'
+                    : ''
                 "
                 :title="copiedKeyId === row.id ? t('keys.copied') : t('keys.copyToClipboard')"
               >
@@ -148,7 +148,7 @@
                 v-if="row.ip_whitelist?.length > 0 || row.ip_blacklist?.length > 0"
                 name="shield"
                 size="sm"
-                class="text-blue-500"
+                class="text-[var(--dsh-accent)]"
                 :title="t('keys.ipRestrictionEnabled')"
               />
             </div>
@@ -159,11 +159,12 @@
               <button
                 :ref="(el) => setGroupButtonRef(row.id, el)"
                 @click="openGroupSelector(row)"
-                class="-mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-gray-100 dark:hover:bg-dark-700"
+                class="keys-interaction -mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 transition-colors"
                 :title="t('keys.clickToChangeGroup')"
               >
                 <GroupBadge
                   v-if="row.group"
+                  tone="neutral"
                   :name="row.group.name"
                   :platform="row.group.platform"
                   :subscription-type="row.group.subscription_type"
@@ -200,8 +201,8 @@
               :class="[
                 'inline-flex min-w-8 items-center justify-center rounded px-2 py-1 text-sm font-semibold tabular-nums',
                 (value ?? 0) > 0
-                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/25 dark:text-emerald-300 dark:ring-emerald-800'
-                  : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-dark-400'
+                  ? 'badge-success'
+                  : 'badge-gray'
               ]"
             >
               {{ value ?? 0 }}
@@ -404,7 +405,7 @@
               <!-- Use Key Button -->
               <button
                 @click="openUseKeyModal(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400"
+                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 keys-interaction transition-colors"
               >
                 <Icon name="terminal" size="sm" />
                 <span class="text-xs">{{ t('keys.useKey') }}</span>
@@ -413,7 +414,7 @@
               <button
                 v-if="!publicSettings?.hide_ccs_import_button"
                 @click="importToCcswitch(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
+                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 keys-interaction transition-colors"
               >
                 <Icon name="upload" size="sm" />
                 <span class="text-xs">{{ t('keys.importToCcSwitch') }}</span>
@@ -421,12 +422,8 @@
               <!-- Toggle Status Button -->
               <button
                 @click="toggleKeyStatus(row)"
-                :class="[
-                  'flex flex-col items-center gap-0.5 rounded-lg p-1.5 transition-colors',
-                  row.status === 'active'
-                    ? 'text-gray-500 hover:bg-yellow-50 hover:text-yellow-600 dark:hover:bg-yellow-900/20 dark:hover:text-yellow-400'
-                    : 'text-gray-500 hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400'
-                ]"
+                class="keys-interaction flex flex-col items-center gap-0.5 rounded-lg p-1.5 transition-colors"
+                :data-intent="row.status === 'active' ? 'warning' : 'success'"
               >
                 <Icon v-if="row.status === 'active'" name="ban" size="sm" />
                 <Icon v-else name="checkCircle" size="sm" />
@@ -435,15 +432,16 @@
               <!-- Edit Button -->
               <button
                 @click="editKey(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
+                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 keys-interaction transition-colors"
               >
                 <Icon name="edit" size="sm" />
                 <span class="text-xs">{{ t('common.edit') }}</span>
               </button>
               <!-- Delete Button -->
               <button
+                data-intent="danger"
                 @click="confirmDelete(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 keys-interaction transition-colors"
               >
                 <Icon name="trash" size="sm" />
                 <span class="text-xs">{{ t('common.delete') }}</span>
@@ -465,6 +463,7 @@
       <template #pagination>
         <Pagination
           v-if="pagination.total > 0"
+          class="keys-pagination"
           :page="pagination.page"
           :total="pagination.total"
           :page-size="pagination.page_size"
@@ -1141,7 +1140,7 @@
       <div
         v-if="groupSelectorKeyId !== null && dropdownPosition"
         ref="dropdownRef"
-        class="animate-in fade-in slide-in-from-top-2 fixed z-[100000020] w-max max-w-[calc(100vw-16px)] overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5 duration-200 sm:min-w-[380px] dark:bg-dark-800 dark:ring-white/10"
+        class="animate-in fade-in slide-in-from-top-2 fixed z-[100000020] w-max max-w-[calc(100vw-16px)] overflow-hidden keys-overlay rounded-xl border duration-200 sm:min-w-[380px]"
         style="pointer-events: auto !important;"
         :style="{
           top: dropdownPosition.top !== undefined ? dropdownPosition.top + 'px' : undefined,
@@ -1150,7 +1149,7 @@
         }"
       >
         <!-- Search box -->
-        <div class="border-b border-gray-100 p-2 dark:border-dark-700">
+        <div class="border-b border-[var(--dsh-line)] p-2">
           <div class="relative">
             <svg class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -1158,7 +1157,7 @@
             <input
               v-model="groupSearchQuery"
               type="text"
-              class="w-full rounded-lg border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-primary-300 focus:ring-1 focus:ring-primary-300 dark:border-dark-600 dark:bg-dark-700 dark:text-white dark:placeholder-gray-500 dark:focus:border-primary-600 dark:focus:ring-primary-600"
+              class="input py-1.5 pl-8 pr-3"
               :placeholder="t('keys.searchGroup')"
               @click.stop
             />
@@ -1172,11 +1171,11 @@
             @click="changeGroup(selectedKeyForGroup!, option.value)"
             :class="[
               'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors',
-              'border-b border-gray-100 last:border-0 dark:border-dark-700',
+              'border-b border-[var(--dsh-line)] last:border-0',
               selectedKeyForGroup?.group_id === option.value ||
               (!selectedKeyForGroup?.group_id && option.value === null)
-                ? 'bg-primary-50 dark:bg-primary-900/20'
-                : 'hover:bg-gray-100 dark:hover:bg-dark-700'
+                ? 'bg-[var(--dsh-selected)]'
+                : 'hover:bg-[var(--dsh-hover)]'
             ]"
             :title="option.description || undefined"
           >
@@ -2112,3 +2111,71 @@ onUnmounted(() => {
   if (resetTimer) clearInterval(resetTimer)
 })
 </script>
+
+<style scoped>
+.keys-layout {
+  height: auto;
+  max-height: calc(100vh - 8rem);
+  gap: 1rem;
+}
+
+.keys-layout :deep(.layout-section-scrollable) { flex: 0 1 auto; }
+.keys-layout :deep(.table-scroll-container) { height: auto; }
+
+.keys-layout :deep(.table-body tr[data-row-id]) {
+  --key-row-surface: var(--dsh-panel);
+  background-color: var(--key-row-surface);
+}
+
+.keys-layout :deep(.table-body tr[data-row-id]:hover) { --key-row-surface: var(--dsh-hover); }
+.keys-layout :deep(.table-body tr[data-row-id]:has([data-test="select-row"]:checked)) {
+  --key-row-surface: var(--dsh-selected);
+}
+.keys-layout :deep(.table-body tr[data-row-id] > td) { background-color: var(--key-row-surface); }
+.keys-layout :deep(th[aria-sort] svg) { color: var(--dsh-subtle); }
+.keys-layout :deep(th[aria-sort='ascending'] svg:first-child),
+.keys-layout :deep(th[aria-sort='descending'] svg:last-child) { color: var(--dsh-accent); }
+
+.keys-mask {
+  background: var(--dsh-accent-soft);
+  color: var(--dsh-accent);
+}
+
+.keys-overlay {
+  border-color: var(--dsh-line);
+  background: var(--dsh-overlay);
+  color: var(--dsh-text);
+  box-shadow: var(--dsh-shadow-popover);
+}
+
+.keys-menu-option:hover,
+.keys-interaction:hover { background: var(--dsh-hover); color: var(--dsh-text); }
+.keys-interaction { color: var(--dsh-muted); }
+.keys-interaction.keys-copied { color: var(--dsh-success); }
+.keys-interaction[data-intent='warning']:hover { color: var(--dsh-warning); }
+.keys-interaction[data-intent='success']:hover { color: var(--dsh-success); }
+.keys-interaction[data-intent='danger']:hover { color: var(--dsh-danger); }
+
+.keys-pagination {
+  border: 1px solid var(--dsh-line);
+  border-radius: 0.625rem;
+  background: var(--dsh-panel);
+  color: var(--dsh-muted);
+}
+.keys-pagination :deep(nav) { box-shadow: none; }
+.keys-pagination :deep(button:not(.select-trigger)) {
+  border-color: var(--dsh-line);
+  background: var(--dsh-panel);
+  color: var(--dsh-muted);
+}
+.keys-pagination :deep(button:not(.select-trigger):hover:not(:disabled)) { background: var(--dsh-hover); }
+.keys-pagination :deep(button[aria-current='page']) {
+  border-color: var(--dsh-line-strong);
+  background: var(--dsh-selected);
+  color: var(--dsh-accent);
+}
+
+@media (max-width: 1023px) {
+  .keys-layout { max-height: none; }
+}
+</style>

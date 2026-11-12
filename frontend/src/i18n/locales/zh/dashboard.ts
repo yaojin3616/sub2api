@@ -614,10 +614,17 @@ export default {
 
   // Available Channels (user-facing)
   availableChannels: {
+    directory: '渠道目录',
+    channelCount: '{count} 个渠道',
+    platformCount: '{count} 个平台',
+    noMatches: '没有匹配的渠道或模型',
     title: '可用渠道',
     description: '查看您可访问的渠道与其支持的模型、定价',
     searchPlaceholder: '搜索渠道或模型...',
     empty: '暂无可用渠道',
+    modelCount: '{count} 个模型',
+    moreModels: '展开其余 {count} 个',
+    collapseModels: '收起模型',
     noModels: '未配置模型',
     noPricing: '未配置定价',
     exclusive: '专属',

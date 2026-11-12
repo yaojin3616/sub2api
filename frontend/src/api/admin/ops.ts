@@ -950,6 +950,8 @@ export interface OpsErrorLog {
 
 export interface OpsErrorDetail extends OpsErrorLog {
   error_body: string
+  rate_limit_source?: 'local' | 'upstream' | 'unknown'
+  rate_limit_type?: 'concurrency' | 'tpm' | 'rpm' | 'quota' | 'unknown'
 
   // Upstream context (optional; enriched by gateway services)
   upstream_status_code?: number | null

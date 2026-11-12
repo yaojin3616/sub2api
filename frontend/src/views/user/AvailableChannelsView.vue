@@ -1,50 +1,44 @@
 <template>
   <AppLayout>
-    <TablePageLayout>
-      <template #filters>
-        <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-          <div class="flex flex-1 flex-wrap items-center gap-3">
-            <div class="relative w-full sm:w-80">
-              <Icon
-                name="search"
-                size="md"
-                class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500"
-              />
-              <input
-                v-model="searchQuery"
-                type="text"
-                :placeholder="t('availableChannels.searchPlaceholder')"
-                class="input pl-10"
-              />
-            </div>
-          </div>
-
-          <div class="flex w-full flex-shrink-0 flex-wrap items-center justify-end gap-3 lg:w-auto">
-            <button
-              @click="loadChannels"
-              :disabled="loading"
-              class="btn btn-secondary"
-              :title="t('common.refresh', 'Refresh')"
-            >
-              <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
-            </button>
-          </div>
+    <div class="mx-auto max-w-[84rem] space-y-6">
+      <div class="channel-toolbar">
+        <div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <p class="text-sm font-semibold text-[var(--dsh-text)]">{{ t('availableChannels.directory') }}</p>
+          <span v-if="!loading" class="text-xs tabular-nums text-[var(--dsh-muted)]" role="status">
+            {{ t('availableChannels.channelCount', filteredChannels.length) }}
+          </span>
         </div>
-      </template>
+        <div class="flex w-full items-center gap-2.5 sm:w-auto">
+          <label class="relative min-w-0 flex-1 sm:w-72">
+            <Icon name="search" size="sm" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--dsh-muted)]" aria-hidden="true" />
+            <input
+              v-model="searchQuery"
+              type="search"
+              :aria-label="t('availableChannels.searchPlaceholder')"
+              :placeholder="t('availableChannels.searchPlaceholder')"
+              class="input pl-9"
+            />
+          </label>
+          <button
+            type="button"
+            :disabled="loading"
+            class="btn btn-secondary shrink-0"
+            :aria-label="t('common.refresh')"
+            :title="t('common.refresh')"
+            @click="loadChannels"
+          >
+            <Icon name="refresh" size="md" :class="{ 'animate-spin': loading }" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
 
-      <template #table>
-        <AvailableChannelsTable
-          :columns="columnLabels"
-          :rows="filteredChannels"
-          :loading="loading"
-          :user-group-rates="userGroupRates"
-          pricing-key-prefix="availableChannels.pricing"
-          :no-pricing-label="t('availableChannels.noPricing')"
-          :no-models-label="t('availableChannels.noModels')"
-          :empty-label="t('availableChannels.empty')"
-        />
-      </template>
-    </TablePageLayout>
+      <AvailableChannelsDirectory
+        :rows="filteredChannels"
+        :loading="loading"
+        :search-active="Boolean(searchQuery.trim())"
+        :user-group-rates="userGroupRates"
+      />
+    </div>
   </AppLayout>
 </template>
 
@@ -52,9 +46,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
-import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
-import AvailableChannelsTable from '@/components/channels/AvailableChannelsTable.vue'
+import AvailableChannelsDirectory from '@/components/channels/AvailableChannelsDirectory.vue'
 import userChannelsAPI, { type UserAvailableChannel } from '@/api/channels'
 import userGroupsAPI from '@/api/groups'
 import { useAppStore } from '@/stores/app'
@@ -67,14 +60,6 @@ const channels = ref<UserAvailableChannel[]>([])
 const userGroupRates = ref<Record<number, number>>({})
 const loading = ref(false)
 const searchQuery = ref('')
-
-const columnLabels = computed(() => ({
-  name: t('availableChannels.columns.name'),
-  description: t('availableChannels.columns.description'),
-  platform: t('availableChannels.columns.platform'),
-  groups: t('availableChannels.columns.groups'),
-  supportedModels: t('availableChannels.columns.supportedModels'),
-}))
 
 /**
  * 搜索过滤：
@@ -125,3 +110,17 @@ async function loadChannels() {
 
 onMounted(loadChannels)
 </script>
+
+<style scoped>
+.channel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--dsh-line);
+  border-radius: 0.75rem;
+  background: var(--dsh-table-head);
+}
+</style>
